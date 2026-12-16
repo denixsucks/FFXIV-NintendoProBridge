@@ -505,6 +505,8 @@ internal sealed class ProControllerInput : IDisposable
     private bool TryDecodeSwitch2(ReadOnlySpan<byte> report, out ControllerSnapshot state)
     {
         state = ControllerSnapshot.Disconnected;
+        if (report.Length >= 12 && report[0] == 0x09)
+            report = ConvertProReportToUnified(report);
         if (report.Length < 17 || report[0] != 0x05) return false;
 
         var right = report[5];
@@ -527,6 +529,31 @@ internal sealed class ProControllerInput : IDisposable
         Add(ref buttons, (extra & 0x01) != 0, ResolveExtraButton(settings.GrButtonMapping));
         state = baseState with { Buttons = buttons };
         return true;
+    }
+
+    private static byte[] ConvertProReportToUnified(ReadOnlySpan<byte> pro)
+    {
+        var r = pro[3];
+        var l = pro[4];
+        var x = pro[5];
+        var unified = new byte[64];
+        unified[0] = 0x05;
+        unified[5] = (byte)(
+            ((r & 0x04) != 0 ? 0x01 : 0) | ((r & 0x08) != 0 ? 0x02 : 0) |
+            ((r & 0x01) != 0 ? 0x04 : 0) | ((r & 0x02) != 0 ? 0x08 : 0) |
+            ((r & 0x10) != 0 ? 0x40 : 0) | ((r & 0x20) != 0 ? 0x80 : 0));
+        unified[6] = (byte)(
+            ((l & 0x40) != 0 ? 0x01 : 0) | ((r & 0x40) != 0 ? 0x02 : 0) |
+            ((r & 0x80) != 0 ? 0x04 : 0) | ((l & 0x80) != 0 ? 0x08 : 0) |
+            ((x & 0x01) != 0 ? 0x10 : 0) | ((x & 0x02) != 0 ? 0x20 : 0) |
+            ((x & 0x10) != 0 ? 0x40 : 0));
+        unified[7] = (byte)(
+            ((l & 0x01) != 0 ? 0x01 : 0) | ((l & 0x08) != 0 ? 0x02 : 0) |
+            ((l & 0x02) != 0 ? 0x04 : 0) | ((l & 0x04) != 0 ? 0x08 : 0) |
+            ((l & 0x10) != 0 ? 0x40 : 0) | ((l & 0x20) != 0 ? 0x80 : 0));
+        unified[8] = (byte)(((x & 0x04) != 0 ? 0x01 : 0) | ((x & 0x08) != 0 ? 0x02 : 0));
+        pro.Slice(6, 6).CopyTo(unified.AsSpan(11, 6));
+        return unified;
     }
 
     private ControllerSnapshot CreateState(float lx, float ly, float rx, float ry, byte right, byte shared, byte left)

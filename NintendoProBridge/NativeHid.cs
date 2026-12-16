@@ -105,7 +105,10 @@ internal static class NativeHid
         foreach (var device in candidates)
         {
             if (device.Kind == ControllerKind.Switch2Pro)
-                Switch2WinUsb.Initialize();
+            {
+                try { Switch2WinUsb.Initialize(); }
+                catch (Exception) { }
+            }
 
             var handle = CreateFileW(device.Path, GenericRead | GenericWrite, FileShareRead | FileShareWrite,
                 0, OpenExisting, FileFlagOverlapped, 0);
