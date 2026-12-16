@@ -180,6 +180,7 @@ internal sealed class SettingsWindow : Window
         var enableRumble = settings.EnableRumble;
         var swapAb = settings.SwapAb;
         var swapXy = settings.SwapXy;
+        var confirmWithA = settings.ConfirmWithA;
         var leftDeadzone = settings.LeftDeadzone;
         var rightDeadzone = settings.RightDeadzone;
         var currentLanguage = LanguageOptions.FirstOrDefault(x => x.Code == settings.Language);
@@ -211,6 +212,8 @@ internal sealed class SettingsWindow : Window
         if (!controller.IsConnected || !enabled || !enableRumble) ImGui.EndDisabled();
         changed |= ImGui.Checkbox(T("swapAb"), ref swapAb);
         changed |= ImGui.Checkbox(T("swapXy"), ref swapXy);
+        changed |= ImGui.Checkbox(T("confirmWithA"), ref confirmWithA);
+        ImGui.TextWrapped(T("confirmWithAGuide"));
         changed |= ImGui.SliderFloat(T("leftDeadzone"), ref leftDeadzone, 0f, .5f, "%.2f");
         changed |= ImGui.SliderFloat(T("rightDeadzone"), ref rightDeadzone, 0f, .5f, "%.2f");
         settings.Enabled = enabled;
@@ -218,6 +221,7 @@ internal sealed class SettingsWindow : Window
         settings.EnableRumble = enableRumble;
         settings.SwapAb = swapAb;
         settings.SwapXy = swapXy;
+        settings.ConfirmWithA = confirmWithA;
         settings.LeftDeadzone = leftDeadzone;
         settings.RightDeadzone = rightDeadzone;
 
@@ -377,6 +381,8 @@ internal static class LocalizedText
         ["testRumble"] = ["测试", "Test", "Testen", "Tester", "測試", "테스트", "テスト"],
         ["swapAb"] = ["交换 A / B", "Swap A / B", "A / B tauschen", "Inverser A / B", "交換 A / B", "A / B 교체", "A / B を入れ替える"],
         ["swapXy"] = ["交换 X / Y", "Swap X / Y", "X / Y tauschen", "Inverser X / Y", "交換 X / Y", "X / Y 교체", "X / Y を入れ替える"],
+        ["confirmWithA"] = ["Confirm with A, cancel with B", "Confirm with A, cancel with B", "Confirm with A, cancel with B", "Confirm with A, cancel with B", "Confirm with A, cancel with B", "Confirm with A, cancel with B", "Confirm with A, cancel with B"],
+        ["confirmWithAGuide"] = ["Outside the cross hotbar A and B act as confirm and cancel. While ZL or ZR is held they keep their position.", "Outside the cross hotbar A and B act as confirm and cancel. While ZL or ZR is held they keep their position.", "Outside the cross hotbar A and B act as confirm and cancel. While ZL or ZR is held they keep their position.", "Outside the cross hotbar A and B act as confirm and cancel. While ZL or ZR is held they keep their position.", "Outside the cross hotbar A and B act as confirm and cancel. While ZL or ZR is held they keep their position.", "Outside the cross hotbar A and B act as confirm and cancel. While ZL or ZR is held they keep their position.", "Outside the cross hotbar A and B act as confirm and cancel. While ZL or ZR is held they keep their position."],
         ["leftDeadzone"] = ["左摇杆死区", "Left stick deadzone", "Totzone linker Stick", "Zone morte du stick gauche", "左搖桿死區", "왼쪽 스틱 데드존", "左スティックのデッドゾーン"],
         ["rightDeadzone"] = ["右摇杆死区", "Right stick deadzone", "Totzone rechter Stick", "Zone morte du stick droit", "右搖桿死區", "오른쪽 스틱 데드존", "右スティックのデッドゾーン"],
         ["switch2Mapping"] = ["Switch 2 Pro 附加键映射", "Switch 2 Pro extra button mapping", "Switch 2 Pro-Zusatztasten", "Touches supplémentaires Switch 2 Pro", "Switch 2 Pro 附加鍵映射", "Switch 2 Pro 추가 버튼 매핑", "Switch 2 Pro追加ボタン割り当て"],
@@ -440,6 +446,7 @@ public sealed class PluginSettings
     public bool EnableRumble { get; set; } = true;
     public bool SwapAb { get; set; }
     public bool SwapXy { get; set; }
+    public bool ConfirmWithA { get; set; } = true;
     public float LeftDeadzone { get; set; } = .35f;
     public float RightDeadzone { get; set; } = .35f;
     public string? SelectedDevicePath { get; set; }

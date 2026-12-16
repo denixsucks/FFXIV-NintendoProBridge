@@ -25,6 +25,8 @@ internal sealed class ProControllerInput : IDisposable
     private readonly object streamLock = new();
     private readonly object calibrationLock = new();
     private readonly long[] nextRepeat = new long[16];
+    private GamepadButtonsFlags heldA;
+    private GamepadButtonsFlags heldB;
     private FileStream? currentStream;
     private NativeHidDeviceInfo[] availableDevices = [];
     private ControllerSnapshot snapshot = ControllerSnapshot.Disconnected;
@@ -559,8 +561,13 @@ internal sealed class ProControllerInput : IDisposable
     private ControllerSnapshot CreateState(float lx, float ly, float rx, float ry, byte right, byte shared, byte left)
     {
         var buttons = GamepadButtonsFlags.None;
-        Add(ref buttons, (right & 0x08) != 0, settings.SwapAb ? GamepadButtonsFlags.Circle : GamepadButtonsFlags.Cross);
-        Add(ref buttons, (right & 0x04) != 0, settings.SwapAb ? GamepadButtonsFlags.Cross : GamepadButtonsFlags.Circle);
+        var crossHotbar = (right & 0x80) != 0 || (left & 0x80) != 0;
+        var confirmMode = settings.ConfirmWithA && !crossHotbar;
+        heldA = Latch(heldA, (right & 0x08) != 0,
+            confirmMode ? GamepadButtonsFlags.Cross : settings.SwapAb ? GamepadButtonsFlags.Circle : GamepadButtonsFlags.Cross);
+        heldB = Latch(heldB, (right & 0x04) != 0,
+            confirmMode ? GamepadButtonsFlags.Circle : settings.SwapAb ? GamepadButtonsFlags.Cross : GamepadButtonsFlags.Circle);
+        buttons |= heldA | heldB;
         Add(ref buttons, (right & 0x02) != 0, settings.SwapXy ? GamepadButtonsFlags.Triangle : GamepadButtonsFlags.Square);
         Add(ref buttons, (right & 0x01) != 0, settings.SwapXy ? GamepadButtonsFlags.Square : GamepadButtonsFlags.Triangle);
         Add(ref buttons, (right & 0x40) != 0, GamepadButtonsFlags.R1);
@@ -579,6 +586,9 @@ internal sealed class ProControllerInput : IDisposable
         var rightStick = ApplyDeadzone(rx, ry, settings.RightDeadzone);
         return new ControllerSnapshot(true, leftStick.X, leftStick.Y, rightStick.X, rightStick.Y, buttons);
     }
+
+    private static GamepadButtonsFlags Latch(GamepadButtonsFlags held, bool pressed, GamepadButtonsFlags button) =>
+        !pressed ? GamepadButtonsFlags.None : held != GamepadButtonsFlags.None ? held : button;
 
     private static void Add(ref GamepadButtonsFlags buttons, bool pressed, GamepadButtonsFlags button)
     {
